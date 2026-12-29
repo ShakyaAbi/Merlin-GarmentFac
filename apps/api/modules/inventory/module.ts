@@ -21,3 +21,6 @@ export function registerInventoryModule() {
   }
   registerDomainEventSubscribers()
 }
+
+// Self-register on import so `moduleRegistry.mountAll(app)` picks it up.
+registerInventoryModule()

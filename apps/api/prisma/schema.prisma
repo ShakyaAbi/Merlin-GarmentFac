@@ -392,6 +392,9 @@ model RawMaterial {
   purchaseItems        PurchaseItem[]
   category             RawMaterialCategory?  @relation(fields: [categoryId], references: [id])
   stockTransactions    StockTransaction[]
+  stockLedgers         StockLedger[] @relation("StockLedgerRawMaterial")
+  billOfMaterialLines  BillOfMaterialLine[] @relation("BomLineRawMaterial")
+  productionIssues     ProductionIssue[] @relation("ProductionIssueRawMaterial")
 
   @@index([sku, name])
 }
@@ -425,6 +428,9 @@ model FinishedGoodProduct {
   productionOrders          ProductionOrder[]              @relation("ProductionFinishedGood")
   invoiceItems              SalesInvoiceItem[]
   salesOrderItems           SalesOrderItem[]
+  billsOfMaterials          BillOfMaterials[] @relation("BomFinishedGood")
+  workOrders                WorkOrder[] @relation("WorkOrderFinishedGood")
+  productionCompletions     ProductionCompletion[] @relation("ProductionCompletionProduct")
 }
 
 model Purchase {
@@ -1054,7 +1060,7 @@ model StockLedger {
   createdBy      Int?
   createdAt      DateTime @default(now())
 
-  rawMaterial RawMaterial @relation(fields: [rawMaterialId], references: [id], onDelete: Cascade)
+  rawMaterial RawMaterial @relation("StockLedgerRawMaterial", fields: [rawMaterialId], references: [id], onDelete: Cascade)
 
   @@index([rawMaterialId, createdAt])
   @@index([transactionType])
@@ -1073,8 +1079,8 @@ model BillOfMaterials {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  finishedGood FinishedGoodProduct @relation(fields: [finishedGoodId], references: [id], onDelete: Cascade)
-  lines        BillOfMaterialLine[]
+  finishedGood FinishedGoodProduct @relation("BomFinishedGood", fields: [finishedGoodId], references: [id], onDelete: Cascade)
+  lines        BillOfMaterialLine[] @relation("BomLineBom")
 
   @@index([finishedGoodId])
   @@unique([finishedGoodId, version])
@@ -1089,8 +1095,8 @@ model BillOfMaterialLine {
   scrapRate      Decimal  @default(0)
   notes          String?
 
-  bom            BillOfMaterials @relation(fields: [bomId], references: [id], onDelete: Cascade)
-  rawMaterial    RawMaterial     @relation(fields: [rawMaterialId], references: [id])
+  bom            BillOfMaterials @relation("BomLineBom", fields: [bomId], references: [id], onDelete: Cascade)
+  rawMaterial    RawMaterial     @relation("BomLineRawMaterial", fields: [rawMaterialId], references: [id])
 
   @@index([bomId])
   @@index([rawMaterialId])
@@ -1114,7 +1120,7 @@ model WorkOrder {
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
-  finishedGood FinishedGoodProduct @relation(fields: [finishedGoodId], references: [id])
+  finishedGood FinishedGoodProduct @relation("WorkOrderFinishedGood", fields: [finishedGoodId], references: [id])
   issues       ProductionIssue[]
   completions  ProductionCompletion[]
   operations   WorkOrderOperation[]
@@ -1155,7 +1161,7 @@ model ProductionIssue {
   notes          String?
 
   workOrder    WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
-  rawMaterial  RawMaterial @relation(fields: [rawMaterialId], references: [id])
+  rawMaterial  RawMaterial @relation("ProductionIssueRawMaterial", fields: [rawMaterialId], references: [id])
 
   @@index([workOrderId])
   @@index([rawMaterialId])
@@ -1172,7 +1178,7 @@ model ProductionCompletion {
   notes          String?
 
   workOrder  WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
-  finishedGood FinishedGoodProduct @relation(fields: [finishedGoodId], references: [id])
+  finishedGood FinishedGoodProduct @relation("ProductionCompletionProduct", fields: [finishedGoodId], references: [id])
 
   @@index([workOrderId])
   @@index([finishedGoodId])
