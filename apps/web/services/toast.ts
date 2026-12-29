@@ -47,15 +47,22 @@ export const showToast = (toast: ToastPayload) => {
   )
 }
 
-export const showErrorToast = (title: string, description?: string) => {
-  showToast({ title, description, tone: 'error' })
+export const showErrorToast = (error: unknown, description = 'Action could not be completed') => {
+  const rawTitle =
+    error instanceof Error
+      ? error.message
+      : asString((error as { message?: unknown })?.message);
+  showToast({ title: rawTitle || description, description, tone: 'error' })
 }
 
-export const showApiErrorToast = (error: any, fallback = 'Action could not be completed') => {
-  const rawTitle = asString(error?.message).trim()
+export const showApiErrorToast = (error: unknown, fallback = 'Action could not be completed') => {
+  const rawTitle =
+    error instanceof Error
+      ? error.message
+      : asString((error as { message?: unknown })?.message);
   const genericTitle = !rawTitle || /^(error|failed|request failed|bad request)$/i.test(rawTitle)
   const title = genericTitle ? fallback : rawTitle
-  const description = extractDetails(error?.details)
+  const description = extractDetails((error as { details?: unknown })?.details);
   showErrorToast(title, description || (genericTitle ? undefined : rawTitle))
 }
 

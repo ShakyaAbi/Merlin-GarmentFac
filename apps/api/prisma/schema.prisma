@@ -1039,3 +1039,165 @@ enum ExpenseStatus {
   PAID
   VOID
 }
+
+model StockLedger {
+  id             String   @id @default(cuid())
+  rawMaterialId  String
+  change         Float
+  unit           String
+  transactionType TransactionType
+  balanceAfter   Float
+  unitCost       Decimal?
+  referenceType  String?
+  referenceId    String?
+  reason         String
+  createdBy      Int?
+  createdAt      DateTime @default(now())
+
+  rawMaterial RawMaterial @relation(fields: [rawMaterialId], references: [id], onDelete: Cascade)
+
+  @@index([rawMaterialId, createdAt])
+  @@index([transactionType])
+  @@index([referenceType, referenceId])
+}
+
+model BillOfMaterials {
+  id            String   @id @default(cuid())
+  finishedGoodId String
+  version       String   @default("1.0")
+  yieldPercent  Decimal  @default(100)
+  scrapPercent  Decimal  @default(0)
+  status        BOMStatus @default(DRAFT)
+  notes         String?
+  createdBy     Int?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  finishedGood FinishedGoodProduct @relation(fields: [finishedGoodId], references: [id], onDelete: Cascade)
+  lines        BillOfMaterialLine[]
+
+  @@index([finishedGoodId])
+  @@unique([finishedGoodId, version])
+}
+
+model BillOfMaterialLine {
+  id             String   @id @default(cuid())
+  bomId          String
+  rawMaterialId  String
+  consumption    Decimal
+  unit           String
+  scrapRate      Decimal  @default(0)
+  notes          String?
+
+  bom            BillOfMaterials @relation(fields: [bomId], references: [id], onDelete: Cascade)
+  rawMaterial    RawMaterial     @relation(fields: [rawMaterialId], references: [id])
+
+  @@index([bomId])
+  @@index([rawMaterialId])
+}
+
+model WorkOrder {
+  id                 String   @id @default(cuid())
+  orderNumber        String?  @unique
+  finishedGoodId     String
+  finishedGoodName   String
+  quantityPlanned    Decimal
+  quantityProduced   Decimal  @default(0)
+  status             WorkOrderStatus @default(DRAFT)
+  issuedAt           DateTime?
+  startedAt          DateTime?
+  completedAt        DateTime?
+  cancelledAt        DateTime?
+  notes              String?
+  createdBy          Int?
+  updatedBy          Int?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  finishedGood FinishedGoodProduct @relation(fields: [finishedGoodId], references: [id])
+  issues       ProductionIssue[]
+  completions  ProductionCompletion[]
+  operations   WorkOrderOperation[]
+
+  @@index([finishedGoodId])
+  @@index([status])
+  @@index([orderNumber])
+}
+
+model WorkOrderOperation {
+  id             String   @id @default(cuid())
+  workOrderId    String
+  operationType  String   // cutting, sewing, finishing, QC, etc.
+  plannedHours   Decimal
+  actualHours    Decimal?
+  operatorName   String?
+  status         String   @default("PENDING") // PENDING, IN_PROGRESS, COMPLETED
+  startedAt      DateTime?
+  completedAt    DateTime?
+  notes          String?
+  createdAt      DateTime @default(now())
+
+  workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+
+  @@index([workOrderId])
+  @@index([status])
+}
+
+model ProductionIssue {
+  id             String   @id @default(cuid())
+  workOrderId    String
+  rawMaterialId  String
+  quantity       Decimal
+  unit           String
+  bomConsumption Decimal?
+  issuedAt       DateTime @default(now())
+  issuedBy       Int?
+  notes          String?
+
+  workOrder    WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  rawMaterial  RawMaterial @relation(fields: [rawMaterialId], references: [id])
+
+  @@index([workOrderId])
+  @@index([rawMaterialId])
+}
+
+model ProductionCompletion {
+  id             String   @id @default(cuid())
+  workOrderId    String
+  finishedGoodId String
+  quantity       Decimal
+  unit           String
+  completedAt    DateTime @default(now())
+  completedBy    Int?
+  notes          String?
+
+  workOrder  WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  finishedGood FinishedGoodProduct @relation(fields: [finishedGoodId], references: [id])
+
+  @@index([workOrderId])
+  @@index([finishedGoodId])
+}
+
+enum TransactionType {
+  PURCHASE_RECEIPT
+  PRODUCTION_ISSUE
+  PRODUCTION_RECEIPT
+  SALE_OUT
+  SALE_RETURN
+  ADJUSTMENT
+}
+
+enum BOMStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum WorkOrderStatus {
+  DRAFT
+  MATERIAL_ISSUED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+

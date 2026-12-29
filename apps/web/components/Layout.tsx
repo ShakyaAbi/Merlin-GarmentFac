@@ -16,6 +16,7 @@ import { SidebarSection } from "./layout/SidebarSection";
 import { NotificationsMenu } from "./layout/NotificationsMenu";
 import { ToastStack } from "./layout/ToastStack";
 import { CurrentUserProvider } from "./auth/CurrentUserContext";
+import { LocaleSwitch } from "./layout/LocaleSwitch";
 
 type InventoryAlertItem = {
   id: string;
@@ -335,6 +336,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
           </div>
 
           <div className="flex items-center gap-4">
+            <LocaleSwitch />
             <div className="relative">
               <button
                 onClick={toggleNotifications}

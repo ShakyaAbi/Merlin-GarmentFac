@@ -50,6 +50,8 @@ export const routeLabelMap: Record<string, string> = {
   suppliers: 'Suppliers',
   reports: 'Reports',
   users: 'Team',
+  'work-orders': 'Work Orders',
+  boms: 'Bills of Materials',
 }
 
 export const sidebarSections: SidebarSectionConfig[] = [
@@ -73,6 +75,7 @@ export const sidebarSections: SidebarSectionConfig[] = [
       { icon: Layers, label: 'Production Batches', path: '/inventory/production' },
       { icon: AlertCircle, label: 'Alerts', path: '/inventory/alerts' },
       { icon: Truck, label: 'Suppliers', path: '/inventory/suppliers' },
+      { icon: FileText, label: 'Categories', path: '/inventory/categories' },
       { icon: FileText, label: 'Expenses', path: '/expenses' },
     ],
   },
@@ -82,6 +85,7 @@ export const sidebarSections: SidebarSectionConfig[] = [
     collapsible: true,
     items: [
       { icon: FileText, label: 'Sales Invoices', path: '/sales-invoices' },
+      { icon: FileText, label: 'Sales Orders', path: '/sales/orders' },
       { icon: Users, label: 'Customers', path: '/inventory/customers' },
       { icon: DollarSign, label: 'Payments', path: '/payments' },
     ],

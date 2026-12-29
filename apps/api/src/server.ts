@@ -2,12 +2,16 @@ import app from './app';
 import { config } from './config/env';
 import { prisma } from './prisma';
 import { startScheduler, stopScheduler } from './jobs/scheduler';
+import { registerModules } from '../modules';
 
 const port = config.port;
 
 async function start() {
   try {
     await prisma.$connect();
+
+    // Mount domain modules (inventory, manufacturing, sales, finance) via module registry
+    registerModules(app);
 
     // Start automated background jobs (if enabled)
     if (config.reminderSchedulerEnabled) startScheduler();

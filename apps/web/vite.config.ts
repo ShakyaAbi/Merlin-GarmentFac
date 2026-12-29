@@ -12,6 +12,7 @@ export default defineConfig({
     resolve: {
         alias: {
             "@": path.resolve(__dirname, "."),
+            "@merlin/shared": path.resolve(__dirname, "../../packages/shared/src"),
         },
     },
 });

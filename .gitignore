@@ -19,6 +19,9 @@ node_modules
 dist
 dist-ssr
 
+# Scratch / cache
+cache/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

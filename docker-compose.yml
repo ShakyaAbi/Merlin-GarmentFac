@@ -1,0 +1,96 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: merlin-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-merlin}
+      MYSQL_USER: ${MYSQL_USER:-merlin}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-merlinpass}
+    ports:
+      - "3306:3306"
+    volumes:
+      - merlin_db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: merlin-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - merlin_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: merlin-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql://${MYSQL_USER:-merlin}:${MYSQL_PASSWORD:-merlinpass}@db:3306/${MYSQL_DATABASE:-merlin}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      PORT: 4000
+      APP_URL: http://localhost:5173
+      CORS_ORIGINS: http://localhost:5173
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RATE_LIMIT_ENABLED: "true"
+      AUTH_DISABLED: "false"
+      EMAIL_DRY_RUN: "true"
+      NODE_ENV: production
+    ports:
+      - "4000:4000"
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: merlin-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      VITE_API_BASE_URL: http://localhost:4000/api/v1
+      NODE_ENV: production
+    ports:
+      - "5173:80"
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    container_name: merlin-worker
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql://${MYSQL_USER:-merlin}:${MYSQL_PASSWORD:-merlinpass}@db:3306/${MYSQL_DATABASE:-merlin}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      NODE_ENV: production
+
+volumes:
+  merlin_db_data:
+  merlin_redis_data:

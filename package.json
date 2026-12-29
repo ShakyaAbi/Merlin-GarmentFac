@@ -2,7 +2,8 @@
   "name": "merlin-lite-root",
   "private": true,
   "workspaces": [
-    "apps/*"
+    "apps/*",
+    "packages/*"
   ],
   "scripts": {
     "dev:web": "npm.cmd --workspace apps/web run dev",
